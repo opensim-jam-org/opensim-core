@@ -7,7 +7,7 @@ set(TEST_PROGS
         testWrapCylinder.cpp
         testWrappingAlgorithm.cpp
 )
-file(GLOB TEST_FILES *.osim *.xml *.sto *.mot)
+file(GLOB TEST_FILES *.osim *.xml *.sto *.mot *.stl)
 
 OpenSimAddTests(
     TESTPROGRAMS ${TEST_PROGS}

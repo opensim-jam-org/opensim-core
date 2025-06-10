@@ -108,6 +108,7 @@
 #include "Wrap/WrapCylinderObst.h"
 #include "Wrap/WrapSphereObst.h"
 #include "Wrap/WrapDoubleCylinderObst.h"
+#include "Wrap/MeshDistanceGrid.h"
 
 #include "SimbodyEngine/SimbodyEngine.h"
 #include "SimbodyEngine/Body.h"
@@ -218,6 +219,8 @@ OSIMSIMULATION_API void RegisterTypes_osimSimulation()
     Object::registerType( WrapCylinderObst() );
     Object::registerType( WrapSphereObst() );
     Object::registerType( WrapDoubleCylinderObst() );
+    Object::registerType( WrapMesh() );
+    Object::registerType( MeshDistanceGrid());
 
     // CURRENT RELEASE
     Object::registerType( SimbodyEngine() );

@@ -160,11 +160,15 @@ int WrapObject::wrapPathSegment(const SimTK::State& s,
 
     pt2 = aPoint2.getParentFrame()
         .findStationLocationInAnotherFrame(s, aPoint2.getLocation(s), getFrame());
-
+    //std::cout << aPoint1.getLocation(s) << "\t" << aPoint2.getLocation(s) << "wrapobj0" << std::endl;
+    //std::cout << getFrame() << "\t" << aPoint1.getParentFrame() << "wrapobj00" << std::endl;
+    //std::cout << pt1 << "\t" << pt2 << "wrapobj1" << std::endl;
     // Convert the path points from the frame of the wrap object's body
     // into the frame of the wrap object
     pt1 = _pose.shiftBaseStationToFrame(pt1);
     pt2 = _pose.shiftBaseStationToFrame(pt2);
+
+    //std::cout << pt1 << "\t" << pt2 << "wrapobj2" << std::endl;
 
     return_code = wrapLine(s, pt1, pt2, aPathWrap, aWrapResult, p_flag);
 

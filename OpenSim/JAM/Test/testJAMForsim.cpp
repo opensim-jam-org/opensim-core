@@ -25,10 +25,12 @@ using namespace OpenSim;
 
 void testPassiveFlexion();
 void testLigamentBalance();
+void testWrap();
 
 int main() {
     try {
         //testPassiveFlexion();
+        testWrap();
 
     } catch (const Exception& e) {
         e.print(std::cerr);
@@ -36,6 +38,89 @@ int main() {
     }
     std::cout << "Done" << std::endl;
     return 0;
+}
+
+void testWrap() {
+    std::string file = "C:\\Users\\csmith\\Desktop\\mesh_wrap\\opensim_demo\\matlab\\inputs\\forsim_settings.xml";
+    std::string model_file = "C:\\Users\\csmith\\Desktop\\mesh_wrap\\opensim_demo\\matlab\\model\\knee.osim";
+    std::string forsim_result_dir = "C:\\Users\\csmith\\Desktop\\mesh_wrap\\opensim_demo\\matlab\\results\\forsim";
+    std::string basename = "testy";
+
+    //auto forsim = ForsimTool(file);
+    ForsimTool forsim = ForsimTool();
+    forsim.set_model_file(model_file);
+    forsim.set_results_directory(forsim_result_dir);
+    forsim.set_results_file_basename(basename);
+    forsim.set_stop_time(-1);
+    forsim.set_integrator_accuracy(1e-2);
+    forsim.set_constant_muscle_control(0.02);
+    forsim.set_use_activation_dynamics(true);
+    forsim.set_use_tendon_compliance(true);
+    forsim.set_use_muscle_physiology(true);
+    forsim.set_equilibrate_muscles(true);
+    forsim.set_unconstrained_coordinates(0, "/jointset/knee_r/knee_add_r");
+    forsim.set_unconstrained_coordinates(1, "/jointset/knee_r/knee_rot_r");
+    forsim.set_unconstrained_coordinates(2, "/jointset/knee_r/knee_tx_r");
+    forsim.set_unconstrained_coordinates(3, "/jointset/knee_r/knee_ty_r");
+    forsim.set_unconstrained_coordinates(4, "/jointset/knee_r/knee_tz_r");
+
+
+    forsim.set_prescribed_coordinates_file("C:\\Users\\csmith\\Desktop\\mesh_wrap\\opensim_demo\\matlab\\inputs\\prescribed_coordinates.sto");
+
+    //forsim.set_actuator_input_file(muscle_input_sto_file);
+    forsim.set_use_visualizer(true);
+
+    AnalysisSet analysis_set = AnalysisSet();
+
+    ForceReporter frc_reporter = ForceReporter();
+    frc_reporter.setName("ForceReporter");
+    analysis_set.cloneAndAppend(frc_reporter);
+
+
+    MuscleAnalysis msl_analysis = MuscleAnalysis();
+    msl_analysis.setName("MuscleAnalysis");
+
+    analysis_set.cloneAndAppend(msl_analysis);
+    forsim.set_AnalysisSet(analysis_set);
+    //forsim.run();
+
+    //std::string jmt_file = "C:\\Users\\csmith\\Desktop\\mesh_wrap\\opensim_demo\\matlab\\inputs\\joint_mechanics_settings.xml";
+    //auto jmt = JointMechanicsTool(jmt_file);
+    //jmt.run();
+
+    JointMechanicsTool jnt_mech = JointMechanicsTool();
+    jnt_mech.set_model_file(model_file);
+    jnt_mech.set_use_activation_dynamics(true);
+    jnt_mech.set_use_tendon_compliance(true);
+    jnt_mech.set_use_muscle_physiology(true);
+    jnt_mech.set_input_states_file(
+        forsim_result_dir + "/" + basename + "_states.sto");
+    //jnt_mech.set_input_activations_file(
+    //    forsim_result_dir + "/" + basename + "_activations.sto");
+    //jnt_mech.set_input_forces_file(
+    //    forsim_result_dir + "/" + basename + "_forces.sto");
+    jnt_mech.set_results_file_basename(basename);
+    jnt_mech.set_results_directory("C:\\Users\\csmith\\Desktop\\mesh_wrap\\opensim_demo\\matlab\\results\\joint_mechanics");
+    jnt_mech.set_stop_time(-1);
+    jnt_mech.set_normalize_to_cycle(false);
+    jnt_mech.set_contacts(0, "all");
+    jnt_mech.set_ligaments(0, "all");
+    jnt_mech.set_muscles(0, "all");
+    jnt_mech.set_muscle_outputs(0, "all");
+    jnt_mech.set_attached_geometry_bodies(0, "/bodyset/femur_distal_r");
+    jnt_mech.set_attached_geometry_bodies(1, "/bodyset/tibia_proximal_r");
+//    jnt_mech.set_attached_geometry_bodies(2, "/bodyset/patella_r");
+    jnt_mech.set_output_orientation_frame("ground");
+    jnt_mech.set_output_position_frame("ground");
+    jnt_mech.set_write_vtp_files(true);
+    jnt_mech.set_write_h5_file(true);
+    jnt_mech.set_h5_kinematics_data(true);
+    jnt_mech.set_h5_states_data(true);
+
+    jnt_mech.set_use_visualizer(true);
+    //jnt_mech.print("./inputs/healthy_joint_mechanics_settings.xml");
+
+    jnt_mech.run();
 }
 
 void testPassiveFlexion() { 

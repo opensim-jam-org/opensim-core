@@ -144,21 +144,169 @@ namespace {
 }
 
 TEST_CASE("testWrapMesh") {
-    const double off = 0.05;
 
-    Model model = Model();
-    auto& ground = model.updGround();
+    double radius = 0.1;
+
+    int num_test_pts = 5;
+    SimTK::Vector test_pts(num_test_pts, 0.0);
+    test_pts(0) = -radius; test_pts(1) = -radius/2;  test_pts(2) = 0; test_pts(3) = radius/2; test_pts(4) = radius;
+
+    SimTK::PolygonalMesh sphere_mesh = SimTK::PolygonalMesh::createSphereMesh(radius, 5);
+
+    MeshDistanceGrid sphere_grid = MeshDistanceGrid();
+    sphere_grid.set_resolution(0, 50);
+    sphere_grid.set_resolution(1, 50);
+    sphere_grid.set_resolution(2, 50);
+
+    sphere_grid.setMesh(sphere_mesh);
+
+    SimTK::ContactGeometry::TriangleMesh tri_mesh_sphere(sphere_mesh);
+
+    //Check Grid 
+    /*
+    for (int x = 0; x < num_test_pts; ++x) {
+        for (int y = 0; y < num_test_pts; ++y) {
+            for (int z = 0; z < num_test_pts; ++z) {
+                SimTK::Vec3 check_point(test_pts(x), test_pts(y), test_pts(z));
+
+                bool inside;
+                SimTK::UnitVec3 normal;
+                SimTK::Vec3 surf_pt = tri_mesh_sphere.findNearestPoint(check_point, inside, normal);
+                double tri_mesh_dist = (surf_pt - check_point).norm();
+                SimTK::Vec3 tri_mesh_normal = (check_point - surf_pt).normalize();
+                if (inside) { 
+                    tri_mesh_dist = -tri_mesh_dist; 
+                    //tri_mesh_normal = tri_mesh_normal;
+                
+                }
+                
+                
+                double sdf_dist = sphere_grid.calcSignedDistance(check_point);
+                SimTK::Vec3 sdf_normal = sphere_grid.calcNormal(check_point);
+
+                if ((tri_mesh_normal[0] - sdf_normal[0]) > SimTK::Eps) {
+                    //std::cout << sphere_grid.findTetID(check_point) <<" "<<sphere_grid.getTetName(sphere_grid.findTetID(check_point)) << std::endl;
+                    std::cout << check_point << "\t" << tri_mesh_normal[0] - sdf_normal[0] << std::endl;
+                    std::cout << tri_mesh_normal << "\t" << sdf_normal << std::endl;
+                }
+                //CHECK_THAT(tri_mesh_dist - sdf_dist, WithinAbs(0.0, SimTK::Eps));
+                //CHECK_THAT(tri_mesh_normal[0] - sdf_normal[0], WithinAbs(0.0, SimTK::Eps));
+            }
+        }
+
+    }
+    */
+
+
+
+    // Compare MeshDistanceGrid against Simbody ContactGeometry
+    //SimTK::ContactGeometry::Sphere cnt_sphere(radius);
+
+    
+
+    
     
 
 
+    Model model = Model();
+    auto& ground = model.updGround();
+
+    auto body1 = new OpenSim::Body("body1", 1, Vec3(0), Inertia(0.1, 0.1, 0.01));
+    model.addBody(body1);
+
+    WrapMesh wrap_mesh = WrapMesh("sphere_10cm_radius.stl");
+    wrap_mesh.setName("wrap_mesh");
+    wrap_mesh.set_max_knot_displacement(1e-2);
+    wrap_mesh.set_num_knots(100);
+    wrap_mesh.set_length_tolerance(1e-8);
+    wrap_mesh.set_max_iterations(200);
+    wrap_mesh.set_contact_stiffness(100);
+    wrap_mesh.set_hessian_step(1e-8);    
+    body1->addWrapObject(&wrap_mesh);
+
+    WrapSphere wrap_sphere = WrapSphere();
+    wrap_sphere.set_radius(radius);
+    wrap_sphere.set_translation(SimTK::Vec3(0,0,0));
+    body1->addWrapObject(&wrap_sphere);
+
+    
+
+    auto joint = new SliderJoint("joint",ground, *body1);
+    model.addJoint(joint);
+
+    PathSpring* spring1 =
+        new PathSpring("spring1", 1.0, 0.1, 0.01);
+    spring1->updGeometryPath().
+        appendNewPathPoint("origin", ground, Vec3(-radius * 2, 0.01, 0));
+    spring1->updGeometryPath().
+        appendNewPathPoint("insert", ground, Vec3(radius * 2, 0.01, 0));
+    spring1->updGeometryPath().addPathWrap(wrap_mesh);
+    spring1->updGeometryPath().setDefaultColor(Vec3(0, 0.8, 0));
+
+    model.addComponent(spring1);
+
+    PathSpring* spring2 =
+        new PathSpring("spring2", 1.0, 0.1, 0.01);
+    spring2->updGeometryPath().
+        appendNewPathPoint("origin", ground, Vec3(-radius*2, 0.01, 0));
+    spring2->updGeometryPath().
+        appendNewPathPoint("insert", ground, Vec3(radius * 2, 0.01, 0));
+    spring2->updGeometryPath().addPathWrap(wrap_sphere);
+    spring2->updGeometryPath().setDefaultColor(Vec3(0, 0.8, 0));
+    model.addComponent(spring2);
+
+
+    model.finalizeConnections();
+    model.setUseVisualizer(true);
+    SimTK::State& state = model.initSystem();
+
+    SimTK::Visualizer& viz = model.updVisualizer().updSimbodyVisualizer();
+    viz.setBackgroundType(viz.SolidColor);
+    viz.setShowSimTime(true);
+    viz.drawFrameNow(state);
+
+    auto& coord = joint->updCoordinate();
+
+    int nsteps = 10;
+    for (int i = 0; i < nsteps; ++i) {
+
+        coord.setValue(state, radius * i / (nsteps));
+        model.realizeReport(state);
+        viz.drawFrameNow(state);
+
+        //double ma1 = spring1->computeMomentArm(state, coord);
+        //double ma2 = spring2->computeMomentArm(state, coord);
+
+        //CHECK_THAT(radius - ma1, WithinAbs(0.0, SimTK::Eps));
+        //CHECK_THAT(radius - ma2, WithinAbs(0.0, SimTK::Eps));
+
+        double len1 = spring1->getLength(state);
+        double len2 = spring2->getLength(state);
+
+        CHECK_THAT(len1 - len2, WithinAbs(0.0, 0.00005));
+    }
+
+    
+
+
+
+
+    double len1 = 1.0;
+    double len2 = 1.0;
+    CHECK_THAT(len1 - len2, WithinAbs(0.0, SimTK::Eps));
+    
+
+    /*
     auto femur = new OpenSim::Body("femur", 1, Vec3(0), Inertia(0.1, 0.1, 0.01));
-    WrapMesh femur_mesh = WrapMesh("lenhart2015-R-femur-bone_remesh.stl");
+    //WrapMesh femur_mesh = WrapMesh("lenhart2015-R-femur-bone_remesh.stl");
+    WrapMesh femur_mesh = WrapMesh("femur_bone.stl");
     //WrapSphere femur_mesh = WrapSphere();
     //femur_mesh.set_radius(0.02);
     //femur_mesh.set_translation(Vec3(0,0.0, -0.03));
     femur_mesh.setName("femur_wrap");
+    femur_mesh.set_max_iterations(100);
     femur->addWrapObject(&femur_mesh);
-    model.addComponent(femur);
+    model.addBody(femur);
     
 
     auto ground_femur = new WeldJoint("ground_femur", ground, *femur);
@@ -166,60 +314,84 @@ TEST_CASE("testWrapMesh") {
     model.addJoint(ground_femur);
 
     auto tibia = new OpenSim::Body("tibia", 1, Vec3(0), Inertia(0.1, 0.1, 0.01));
-    WrapMesh tibia_mesh = WrapMesh("lenhart2015-R-tibia-bone_remesh.stl");
+    WrapMesh tibia_mesh = WrapMesh("tibia_bone.stl");
     //WrapSphere tibia_mesh = WrapSphere();
     //tibia_mesh.set_radius(0.02);
     //tibia_mesh.set_translation(Vec3(0, -0.02, -0.02));
 
     tibia_mesh.setName("tibia_wrap");
     
-    model.addComponent(tibia);
+    model.addBody(tibia);
     tibia->addWrapObject(&tibia_mesh);
     
     auto knee_joint = new PinJoint("knee", *femur, *tibia);
-    model.addComponent(knee_joint);   
+    model.addJoint(knee_joint);   
 
     model.finalizeConnections();
 
-    PathSpring spring1 =
-        PathSpring("spring1", 1.0, 0.1, 0.01);
+    Blankevoort1991Ligament spring1 = Blankevoort1991Ligament("MCL1", 100, 0.06);
+
+    //PathSpring spring1 =
+      //  PathSpring("spring1", 1.0, 0.1, 0.01);
+    //spring1.updGeometryPath().
+      //  appendNewPathPoint("origin", *femur, Vec3(0.0097, 0.02, -0.0364));
     spring1.updGeometryPath().
-        appendNewPathPoint("origin", *femur, Vec3(0.0097, 0.02, -0.0364));
+        appendNewPathPoint("origin", *femur, Vec3(0.022759, -0.0025532, -0.0405556 - 0.001));
     spring1.updGeometryPath().
-        appendNewPathPoint("insert", *tibia, Vec3(0.0087, -0.0491, -0.0227));
+        appendNewPathPoint("insert", *tibia, Vec3(0.017073, -0.051017, -0.028967 - 0.001));
 
     spring1.updGeometryPath().addPathWrap(femur_mesh);
-    spring1.updGeometryPath().addPathWrap(tibia_mesh);
+  spring1.updGeometryPath().addPathWrap(tibia_mesh);
     
     
-    model.addComponent(&spring1);
+    model.addForce(&spring1);
 
 
     model.finalizeConnections();
-    model.setUseVisualizer(true);
+    
+    
+    //Model model = Model("C:\\Users\\csmith\\Desktop\\mesh_wrap\\opensim_demo\\matlab\\inputs\\model\\knee.osim");
+    //Joint& knee_joint = model.updJointSet().get("knee_r");
+    //Coordinate& flexion = knee_joint.upd_coordinates(0);
+    
+   //model.setUseVisualizer(true);
     State& state = model.initSystem();
+    */
+    
 
-    SimTK::Visualizer& viz = model.updVisualizer().updSimbodyVisualizer();
-    viz.setBackgroundType(viz.SolidColor);
-    viz.setShowSimTime(true);
-
+    /*
     PathWrapSet wrap_set = spring1.getGeometryPath().getWrapSet();
 
     for (int i = 0; i < wrap_set.getSize(); ++i) {
        std::cout << wrap_set.get(i).getWrapObjectName() << std::endl;
-    }
-    Coordinate& flexion = knee_joint->upd_coordinates(0);
+    }*/
+    /*
 
-    viz.drawFrameNow(state);
-    for (int i =0; i <=90; ++i){
-        flexion.setValue(state, -SimTK::convertDegreesToRadians(i));
-        model.realizePosition(state);
+    //Coordinate& flexion = knee_joint->upd_coordinates(0);
+    std::string new_model_file = "C:\\Users\\csmith\\Desktop\\mesh_wrap\\opensim_demo\\matlab\\inputs\\model\\knee.osim";
+    //model.print(new_model_file);
+    Model new_model = Model(new_model_file);
+    new_model.setUseVisualizer(true);
+    State& new_state = new_model.initSystem();
+    double initialTime = 0;
+    double finalTime = 5.0;
+    SimTK::Visualizer& viz = new_model.updVisualizer().updSimbodyVisualizer();
+    viz.setBackgroundType(viz.SolidColor);
+    viz.setShowSimTime(true);
+    viz.drawFrameNow(new_state);
+    simulate(new_model, new_state, initialTime, finalTime);
+    */
+    /*
+    
+    for (int i = 0; i <= 70; i = i + 5) {
+        flexion.setValue(state, SimTK::convertDegreesToRadians(i));
+        model.realizeReport(state);
         viz.drawFrameNow(state);
-    }
+    }*/
+    
+    
+    
 
-    double len1 = 1.0;
-    double len2 = 1.0;
-    CHECK_THAT(len1 - len2, WithinAbs(0.0, SimTK::Eps));
 }
 
 TEST_CASE("testWrapCylinder") {
@@ -256,7 +428,7 @@ TEST_CASE("testWrapCylinder") {
         appendNewPathPoint("insert", *body, Vec3(0));
     spring1->updGeometryPath().addPathWrap(*pulley1);
 
-    model.addComponent(spring1);
+    model.addForce(spring1);
 
     WrapCylinder* pulley2 = new WrapCylinder();
     pulley2->setName("pulley2");

@@ -62,6 +62,8 @@ public:
     // variable.
     double factor = SimTK::NaN;  // scale factor used to normalize parameters
     bool singleWrap = false; //Flag to indicate if a single wrap object to be considered so we can optimize
+    Array<SimTK::Vec3> knot_pts;
+    SimTK::Vec3 frame_origin = SimTK::Vec3(0);
     //=============================================================================
 // METHODS
 //=============================================================================

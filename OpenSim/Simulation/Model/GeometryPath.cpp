@@ -1027,6 +1027,8 @@ applyWrapObjects(const SimTK::State& s, Array<AbstractPathPoint*>& path) const
                         wr.startPoint = pt1;
                         wr.endPoint   = pt2;
                         wr.singleWrap = (wrapSetSize==1);
+                        //std::cout << path.get(pt1)->getLocation(s) << std::endl;
+                        
                         result[i] = wo->wrapPathSegment(s, *path.get(pt1), 
                                                         *path.get(pt2), ws, wr);
                         if (result[i] == WrapObject::mandatoryWrap) {

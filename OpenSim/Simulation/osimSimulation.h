@@ -100,6 +100,7 @@
 #include "Wrap/WrapSphereObst.h"
 #include "Wrap/WrapDoubleCylinderObst.h"
 #include "Wrap/WrapMesh.h"
+#include "Wrap/MeshDistanceGrid.h"
 
 
 #include "SimbodyEngine/SimbodyEngine.h"

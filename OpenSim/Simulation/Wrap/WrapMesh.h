@@ -1,11 +1,12 @@
-#ifndef WRAPMESH_H
-#define WRAPMESH_H
+#ifndef OPENSIM_WRAPMESH_H_
+#define OPENSIM_WRAPMESH_H_
 
 #include "WrapObject.h"
 //#include <OpenSim/Simulation/Wrap/WrapObject.h>
 #include <simmath/internal/ContactGeometry.h>
 #include <SimTKcommon.h>
 #include <vector>
+#include "MeshDistanceGrid.h"
 
 using SimTK::Vec3;
 
@@ -27,14 +28,33 @@ namespace OpenSim {
 
     public:
         // Property declaration
-        OpenSim_DECLARE_PROPERTY(mesh_file, std::string, "Path to the mesh file.");
+        OpenSim_DECLARE_PROPERTY(mesh_file, std::string, "Path to the mesh file (.stl, .vtp, .obj).");
+        OpenSim_DECLARE_PROPERTY(num_knots, int, "Number of knots used to " 
+            "discretize the wrapping path. The default value is 50.");
+        OpenSim_DECLARE_PROPERTY(wrap_stiffness, double, "Stiffness of the springs "
+            "connecting the knots. The default value is 1.0.");
+        OpenSim_DECLARE_PROPERTY(contact_stiffness, double, "Stiffness of the springs "
+            "preventing penetration of the knots into the mesh. The default value is 10.0.");
+        OpenSim_DECLARE_PROPERTY(length_tolerance, double, "The tolerance on the change "
+            "in path length that marks convergence. The default value is 1e-8.");
+        OpenSim_DECLARE_PROPERTY(max_iterations, int, "The maximum number of iterations "
+            "allowed when solving for path length. The default value is 20.");
+        OpenSim_DECLARE_PROPERTY(damping, double, "The damping coefficient to "
+            "damp the newton steps. The default value is 10.");
+        OpenSim_DECLARE_PROPERTY(hessian_step, double, "The step size taken in the "
+            "x,y,z directions. The default value is 10.");
+        OpenSim_DECLARE_PROPERTY(max_knot_displacement, double, "The step size taken in the "
+            "x,y,z directions. The default value is 10.");
 
         // Constructors
-        //WrapMesh();
+        WrapMesh();
         WrapMesh(const std::string& meshFilePath);
         //virtual ~WrapMesh();
 
         SimTK::PolygonalMesh loadPolyMesh(const std::string& meshFilePath);
+        SimTK::PolygonalMesh initPolyMesh();
+
+        std::string findMeshFile(const std::string& file);
 
         const char* getWrapTypeName() const override
         {
@@ -51,7 +71,7 @@ namespace OpenSim {
         // Load the mesh
         void loadMesh(const std::string& meshFilePath);
 
-        
+        SimTK::Mat33 computeHessian(SimTK::Vec3 aPoint) const;
 
     protected:
         void constructProperties();
@@ -60,8 +80,12 @@ namespace OpenSim {
         void generateDecorations(bool fixed, const ModelDisplayHints& hints, const SimTK::State& state,
             SimTK::Array_<SimTK::DecorativeGeometry>& appendToThis) const override;
 
+        void extendFinalizeFromProperties() override;
+
     private:
-        SimTK::ContactGeometry::TriangleMesh triangleMesh;
+        SimTK::ContactGeometry::TriangleMesh _triangleMesh;
+        bool _mesh_cached;
+        MeshDistanceGrid _mesh_grid;
 
         // Helper methods
         void initializeKnots(const SimTK::Vec3& pointA, const SimTK::Vec3& pointB,
@@ -71,15 +95,8 @@ namespace OpenSim {
         SimTK::Vector_<Vec3> solveBlockTridiagonal(
             SimTK::Vector_<SimTK::Mat33>& B_3d_mat, SimTK::Vector_<SimTK::Mat33>& A_3d_mat,
             SimTK::Vector_<SimTK::Mat33>& C_3d_mat, SimTK::Vector_<Vec3>& D_3d_mat) const;
-
-        SimTK::Matrix computeStiffnessMatrix(const SimTK::Vector_<Vec3>& knots,
-            double stiffness, double contactStiffness) const;
-        SimTK::Vector_<Vec3> computeForces(const SimTK::Vector_<Vec3>& knots,
-            double stiffness, double contactStiffness) const;
-        SimTK::Vector_<Vec3> solveBlockTridiagonal(const SimTK::Matrix& K,
-            const SimTK::Vector_<Vec3>& forces) const;
     };
 
 } // namespace OpenSim
 
-#endif // WRAPMESH_H
+#endif // OPENSIM_WRAPMESH_H_
