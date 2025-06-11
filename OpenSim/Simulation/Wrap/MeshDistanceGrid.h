@@ -41,6 +41,9 @@ namespace OpenSim {
         SimTK::Vec3 getVertexPoint(Array<int> vert_ind) const;
         Array<int> getQuadGridCell(SimTK::Vec3 aPoint) const;
 
+        Array<int> getNumVertices() const { return _num_vertices; }
+        Array<int> getNumQuadCells() const { return _num_quadcells; }
+
     private:
         void constructProperties();
         void constructGrid();

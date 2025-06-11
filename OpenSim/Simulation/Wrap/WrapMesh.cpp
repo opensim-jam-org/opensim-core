@@ -29,17 +29,19 @@ namespace OpenSim {
     }
 
     // Constructor with mesh file
-    WrapMesh::WrapMesh(const std::string& meshFilePath) : _triangleMesh(loadPolyMesh(meshFilePath),true){
+    WrapMesh::WrapMesh(const std::string& meshFilePath) : _triangleMesh(loadPolyMesh(meshFilePath)){
         constructProperties();
         set_mesh_file(meshFilePath);
+        
         SimTK::PolygonalMesh mesh;
         std::string final_meshFilePath = findMeshFile(meshFilePath);
-
         mesh.loadFile(final_meshFilePath);
+
+        _mesh_grid.set_grid_pad(SimTK::Vec3(0.2));
         _mesh_grid.setMesh(mesh);
 
         _mesh_cached = true;
-        //loadMesh(meshFilePath);
+        loadMesh(meshFilePath);
     }
 
     // Destructor.
@@ -93,7 +95,7 @@ namespace OpenSim {
         
         return mesh;
     }
-
+    
     // Define constructProperties
     void WrapMesh::constructProperties() {
         constructProperty_mesh_file("");
@@ -119,7 +121,7 @@ namespace OpenSim {
             getProperty_mesh_file().getName(),
             "mesh file must be defined.");
 
-        loadMesh(get_mesh_file());     
+        //loadMesh(get_mesh_file());     
     }
 
     std::string WrapMesh::getDimensionsString() const
@@ -130,6 +132,7 @@ namespace OpenSim {
         return dimensions.str();
     }
 
+    /*
     SimTK::Mat33 WrapMesh::computeHessian(SimTK::Vec3 aPoint) const
     {
         SimTK::UnitVec3 normal;
@@ -148,17 +151,17 @@ namespace OpenSim {
         SimTK::Vec3 dx_pos = aPoint + dx_step;
         SimTK::Vec3 dy_pos = aPoint + dy_step;
         SimTK::Vec3 dz_pos = aPoint + dz_step;
-        /*
-        SimTK::UnitVec3 normal_dx;
-        SimTK::UnitVec3 normal_dy;
-        SimTK::UnitVec3 normal_dz;
+        
+        //SimTK::UnitVec3 normal_dx;
+        //SimTK::UnitVec3 normal_dy;
+        //SimTK::UnitVec3 normal_dz;
 
-        SimTK::Vec3 surf_pt_x = _triangleMesh.findNearestPoint(dx_pos, inside, normal_dx);
-        SimTK::Vec3 surf_pt_y = _triangleMesh.findNearestPoint(dy_pos, inside, normal_dy);
-        SimTK::Vec3 surf_pt_z = _triangleMesh.findNearestPoint(dz_pos, inside, normal_dz);
+        //SimTK::Vec3 surf_pt_x = _triangleMesh.findNearestPoint(dx_pos, inside, normal_dx);
+        //SimTK::Vec3 surf_pt_y = _triangleMesh.findNearestPoint(dy_pos, inside, normal_dy);
+        //SimTK::Vec3 surf_pt_z = _triangleMesh.findNearestPoint(dz_pos, inside, normal_dz);
 
         
-        */
+        
         
         SimTK::Vec3 surf_pt_x = _triangleMesh.findNearestPoint(dx_pos, inside, normal);
         SimTK::Vec3 surf_pt_y = _triangleMesh.findNearestPoint(dy_pos, inside, normal);
@@ -187,7 +190,7 @@ namespace OpenSim {
 
         return hessian_mat;
     }
-
+    */
 
     // Load mesh from file
     void WrapMesh::loadMesh(const std::string& meshFilePath) {
@@ -204,7 +207,7 @@ namespace OpenSim {
             _mesh_cached = true;
         }
     }
-
+    
     std::string WrapMesh::findMeshFile(const std::string& file) 
     {
         /*This is a modified version of the code found in Geometry.cpp
@@ -498,6 +501,7 @@ namespace OpenSim {
                 }
                 */
 
+                
                 distance = _mesh_grid.calcSignedDistance(knotPositions[k]);
                 if (distance <= 0) {
                     inside = true;
@@ -517,7 +521,7 @@ namespace OpenSim {
                      //Compute Hessian Matrix
                      SimTK::Mat33 hessian_mat = _mesh_grid.calcHessian(knotPositions[k]);
 
-                    K_cnt_mat = (contactStiffness + damping) * SimTK::outer(knot_normal, knot_normal) +contactStiffness * distance * hessian_mat;
+                     K_cnt_mat = (contactStiffness + damping) * SimTK::outer(knot_normal, knot_normal);// +contactStiffness * distance * hessian_mat;
                     //std::cout << distance << "\t" << knot_normal << std::endl;
                 }
                 else {

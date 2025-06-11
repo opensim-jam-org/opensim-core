@@ -71,7 +71,7 @@ namespace OpenSim {
         // Load the mesh
         void loadMesh(const std::string& meshFilePath);
 
-        SimTK::Mat33 computeHessian(SimTK::Vec3 aPoint) const;
+        //SimTK::Mat33 computeHessian(SimTK::Vec3 aPoint) const;
 
     protected:
         void constructProperties();

@@ -154,16 +154,16 @@ TEST_CASE("testWrapMesh") {
     SimTK::PolygonalMesh sphere_mesh = SimTK::PolygonalMesh::createSphereMesh(radius, 5);
 
     MeshDistanceGrid sphere_grid = MeshDistanceGrid();
-    sphere_grid.set_resolution(0, 50);
-    sphere_grid.set_resolution(1, 50);
-    sphere_grid.set_resolution(2, 50);
+    sphere_grid.set_resolution(0, 250);
+    sphere_grid.set_resolution(1, 250);
+    sphere_grid.set_resolution(2, 250);
 
     sphere_grid.setMesh(sphere_mesh);
 
     SimTK::ContactGeometry::TriangleMesh tri_mesh_sphere(sphere_mesh);
 
     //Check Grid 
-    /*
+    
     for (int x = 0; x < num_test_pts; ++x) {
         for (int y = 0; y < num_test_pts; ++y) {
             for (int z = 0; z < num_test_pts; ++z) {
@@ -173,12 +173,14 @@ TEST_CASE("testWrapMesh") {
                 SimTK::UnitVec3 normal;
                 SimTK::Vec3 surf_pt = tri_mesh_sphere.findNearestPoint(check_point, inside, normal);
                 double tri_mesh_dist = (surf_pt - check_point).norm();
-                SimTK::Vec3 tri_mesh_normal = (check_point - surf_pt).normalize();
+                SimTK::Vec3 tri_mesh_normal = (surf_pt - check_point).normalize();
+
+                //std::cout << (surf_pt - check_point).normalize() << "\t" << (check_point - surf_pt).normalize() << std::endl;
+
                 if (inside) { 
-                    tri_mesh_dist = -tri_mesh_dist; 
-                    //tri_mesh_normal = tri_mesh_normal;
-                
+                    tri_mesh_dist = -tri_mesh_dist;                                    
                 }
+                else{ tri_mesh_normal = -tri_mesh_normal; }
                 
                 
                 double sdf_dist = sphere_grid.calcSignedDistance(check_point);
@@ -186,6 +188,7 @@ TEST_CASE("testWrapMesh") {
 
                 if ((tri_mesh_normal[0] - sdf_normal[0]) > SimTK::Eps) {
                     //std::cout << sphere_grid.findTetID(check_point) <<" "<<sphere_grid.getTetName(sphere_grid.findTetID(check_point)) << std::endl;
+                    std::cout << x << " " << y << " " << z << " inside: " << inside << std::endl;
                     std::cout << check_point << "\t" << tri_mesh_normal[0] - sdf_normal[0] << std::endl;
                     std::cout << tri_mesh_normal << "\t" << sdf_normal << std::endl;
                 }
@@ -195,7 +198,7 @@ TEST_CASE("testWrapMesh") {
         }
 
     }
-    */
+    
 
 
 
@@ -214,20 +217,21 @@ TEST_CASE("testWrapMesh") {
     auto body1 = new OpenSim::Body("body1", 1, Vec3(0), Inertia(0.1, 0.1, 0.01));
     model.addBody(body1);
 
-    WrapMesh wrap_mesh = WrapMesh("sphere_10cm_radius.stl");
-    wrap_mesh.setName("wrap_mesh");
-    wrap_mesh.set_max_knot_displacement(1e-2);
-    wrap_mesh.set_num_knots(100);
-    wrap_mesh.set_length_tolerance(1e-8);
-    wrap_mesh.set_max_iterations(200);
-    wrap_mesh.set_contact_stiffness(100);
-    wrap_mesh.set_hessian_step(1e-8);    
-    body1->addWrapObject(&wrap_mesh);
+    WrapMesh* wrap_mesh = new WrapMesh("sphere_10cm_radius.stl");
+    wrap_mesh->setName("wrap_mesh");
+    wrap_mesh->set_max_knot_displacement(1e-2);
+    wrap_mesh->set_num_knots(100);
+    wrap_mesh->set_length_tolerance(1e-8);
+    wrap_mesh->set_max_iterations(200);
+    wrap_mesh->set_contact_stiffness(100);
+    wrap_mesh->set_hessian_step(1e-8);
+    
+    body1->addWrapObject(wrap_mesh);
 
-    WrapSphere wrap_sphere = WrapSphere();
-    wrap_sphere.set_radius(radius);
-    wrap_sphere.set_translation(SimTK::Vec3(0,0,0));
-    body1->addWrapObject(&wrap_sphere);
+    WrapSphere* wrap_sphere = new WrapSphere();
+    wrap_sphere->set_radius(radius);
+    wrap_sphere->set_translation(SimTK::Vec3(0,0,0));
+    body1->addWrapObject(wrap_sphere);
 
     
 
@@ -240,7 +244,7 @@ TEST_CASE("testWrapMesh") {
         appendNewPathPoint("origin", ground, Vec3(-radius * 2, 0.01, 0));
     spring1->updGeometryPath().
         appendNewPathPoint("insert", ground, Vec3(radius * 2, 0.01, 0));
-    spring1->updGeometryPath().addPathWrap(wrap_mesh);
+    spring1->updGeometryPath().addPathWrap(*wrap_mesh);
     spring1->updGeometryPath().setDefaultColor(Vec3(0, 0.8, 0));
 
     model.addComponent(spring1);
@@ -251,7 +255,7 @@ TEST_CASE("testWrapMesh") {
         appendNewPathPoint("origin", ground, Vec3(-radius*2, 0.01, 0));
     spring2->updGeometryPath().
         appendNewPathPoint("insert", ground, Vec3(radius * 2, 0.01, 0));
-    spring2->updGeometryPath().addPathWrap(wrap_sphere);
+    spring2->updGeometryPath().addPathWrap(*wrap_sphere);
     spring2->updGeometryPath().setDefaultColor(Vec3(0, 0.8, 0));
     model.addComponent(spring2);
 

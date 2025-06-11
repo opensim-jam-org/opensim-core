@@ -1,6 +1,6 @@
 #include "MeshDistanceGrid.h"
 #include <simmath/internal/ContactGeometry.h>
-
+#include <OpenSim/Common/Exception.h>
 //#include <SimTKcommon.h>
 //#include <vector>
 
@@ -21,7 +21,7 @@ namespace OpenSim {
         constructProperty_mesh_file("");
         OpenSim::Array<int> resolution(50, 3);
         constructProperty_resolution(resolution);
-        constructProperty_grid_pad(SimTK::Vec3(0.0));
+        constructProperty_grid_pad(SimTK::Vec3(-1));
     }
     
     void MeshDistanceGrid::setMesh(SimTK::PolygonalMesh& aMesh) {
@@ -54,6 +54,17 @@ namespace OpenSim {
 
             if (vert(2) > max_z) { max_z = vert(2); }
             if (vert(2) < min_z) { min_z = vert(2); }
+        }
+
+        // Compute Grid padding
+        if (get_grid_pad() == SimTK::Vec3(-1)) {
+            double mesh_wx = max_x - min_x;
+            double mesh_wy = max_y - min_y;
+            double mesh_wz = max_z - min_z;
+
+            SimTK::Vec3 pad(mesh_wx / 4.0, mesh_wy / 4.0, mesh_wz / 4.0);
+
+            set_grid_pad(pad);
         }
 
         double wx = max_x - min_x + 2 * get_grid_pad()(0);
@@ -212,11 +223,11 @@ namespace OpenSim {
         aPoint = aPoint - _grid_origin;
 
         if (aPoint(0) < 0 || aPoint(1) < 0 || aPoint(2) < 0) {
-            Exception("Point Outside Grid");
+           OPENSIM_THROW(Exception, "Point Outside Grid: " + aPoint.toString());
         }
 
         if (aPoint(0) > _grid_dimensions(0) || aPoint(1) > _grid_dimensions(1) || aPoint(2) > _grid_dimensions(2)) {
-            Exception("Point Outside Grid");
+            OPENSIM_THROW(Exception, "Point Outside Grid: " + aPoint.toString());
         }
 
 
@@ -352,7 +363,7 @@ namespace OpenSim {
         order.setSize(3);
 
 
-        std::cout << aPoint << " " << tetID <<std::endl;
+        //std::cout << aPoint << " " << tetID <<std::endl;
         /*
         std::cout << quad_verts[0][2][1] << std::endl;
 
