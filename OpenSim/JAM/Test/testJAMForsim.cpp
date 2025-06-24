@@ -41,9 +41,9 @@ int main() {
 }
 
 void testWrap() {
-    std::string file = "C:\\Users\\csmith\\Desktop\\mesh_wrap\\opensim_demo\\matlab\\inputs\\forsim_settings.xml";
+    std::string file = "C:\\Users\\csmith\\Desktop\\mesh_wrap\\opensim_demo\\matlab\\\default\\valgus_laxity\\inputs\\forsim_settings.xml";
     std::string model_file = "C:\\Users\\csmith\\Desktop\\mesh_wrap\\opensim_demo\\matlab\\model\\knee.osim";
-    std::string forsim_result_dir = "C:\\Users\\csmith\\Desktop\\mesh_wrap\\opensim_demo\\matlab\\results\\forsim";
+    std::string forsim_result_dir = "C:\\Users\\csmith\\Desktop\\mesh_wrap\\opensim_demo\\matlab\\default\\valgus_laxity\\results\\forsim";
     std::string basename = "testy";
 
     //auto forsim = ForsimTool(file);
@@ -65,7 +65,7 @@ void testWrap() {
     forsim.set_unconstrained_coordinates(4, "/jointset/knee_r/knee_tz_r");
 
 
-    forsim.set_prescribed_coordinates_file("C:\\Users\\csmith\\Desktop\\mesh_wrap\\opensim_demo\\matlab\\inputs\\prescribed_coordinates.sto");
+    forsim.set_prescribed_coordinates_file("C:\\Users\\csmith\\Desktop\\mesh_wrap\\opensim_demo\\matlab\\default\\valgus_laxity\\inputs\\prescribed_coordinates.sto");
 
     //forsim.set_actuator_input_file(muscle_input_sto_file);
     forsim.set_use_visualizer(true);
@@ -82,7 +82,7 @@ void testWrap() {
 
     analysis_set.cloneAndAppend(msl_analysis);
     forsim.set_AnalysisSet(analysis_set);
-    //forsim.run();
+    forsim.run();
 
     //std::string jmt_file = "C:\\Users\\csmith\\Desktop\\mesh_wrap\\opensim_demo\\matlab\\inputs\\joint_mechanics_settings.xml";
     //auto jmt = JointMechanicsTool(jmt_file);
@@ -100,7 +100,7 @@ void testWrap() {
     //jnt_mech.set_input_forces_file(
     //    forsim_result_dir + "/" + basename + "_forces.sto");
     jnt_mech.set_results_file_basename(basename);
-    jnt_mech.set_results_directory("C:\\Users\\csmith\\Desktop\\mesh_wrap\\opensim_demo\\matlab\\results\\joint_mechanics");
+    jnt_mech.set_results_directory("C:\\Users\\csmith\\Desktop\\mesh_wrap\\opensim_demo\\matlab\\\default\\valgus_laxity\\results\\joint_mechanics");
     jnt_mech.set_stop_time(-1);
     jnt_mech.set_normalize_to_cycle(false);
     jnt_mech.set_contacts(0, "all");

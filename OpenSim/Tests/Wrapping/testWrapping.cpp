@@ -145,6 +145,35 @@ namespace {
 
 TEST_CASE("testWrapMesh") {
 
+    MeshDistanceGrid mesh_grid = MeshDistanceGrid();
+
+    mesh_grid.set_grid_pad(SimTK::Vec3(0.01));
+
+    mesh_grid.set_resolution(0, 4);
+    mesh_grid.set_resolution(1, 4);
+    mesh_grid.set_resolution(2, 4);
+
+    std::string mesh_file = "C:\\Users\\csmith\\Desktop\\mesh_wrap\\opensim_demo\\matlab\\model\\Geometry\\femur_bone.stl";
+    auto ply_mesh = SimTK::PolygonalMesh();
+    ply_mesh.loadFile(mesh_file);
+    mesh_grid.setMesh(ply_mesh);
+
+    Array<int> num_verty = mesh_grid.getNumVertices();
+    Array<int> vert_ind(0, 3, 3);
+    for (int x = 0; x < num_verty[0]; ++x) {
+        for (int y = 0; y < num_verty[1]; ++y) {
+            for (int z = 0; z < num_verty[2]; ++z) {
+                vert_ind[0] = x;
+                vert_ind[1] = y;
+                vert_ind[2] = z;
+
+                double calc_dist = mesh_grid.calcSignedDistance(mesh_grid.getVertexPoint(vert_ind));
+
+                std::cout << vert_ind << "\t" <<mesh_grid.getVertexSignedDistance(vert_ind) << "\t" << calc_dist << std::endl;
+            }
+        }
+    }
+    
     double radius = 0.1;
 
     int num_test_pts = 5;
@@ -154,15 +183,44 @@ TEST_CASE("testWrapMesh") {
     SimTK::PolygonalMesh sphere_mesh = SimTK::PolygonalMesh::createSphereMesh(radius, 5);
 
     MeshDistanceGrid sphere_grid = MeshDistanceGrid();
-    sphere_grid.set_resolution(0, 250);
-    sphere_grid.set_resolution(1, 250);
-    sphere_grid.set_resolution(2, 250);
+    sphere_grid.set_resolution(0, 10);
+    sphere_grid.set_resolution(1, 10);
+    sphere_grid.set_resolution(2, 10);
+
+    double pad_value = 0.02;
+    sphere_grid.set_grid_pad(SimTK::Vec3(pad_value));
 
     sphere_grid.setMesh(sphere_mesh);
 
     SimTK::ContactGeometry::TriangleMesh tri_mesh_sphere(sphere_mesh);
 
     //Check Grid 
+
+    //Origin
+    SimTK::Vec3 grid_origin = sphere_grid.getGridOrigin();
+    CHECK_THAT(grid_origin(0) + pad_value + radius, WithinAbs(0.0, SimTK::Eps));
+
+    Array<int> grid_ind(0, 3, 3);
+    std::cout << "Origin Pt: " << sphere_grid.getVertexPoint(grid_ind) << std::endl;
+    std::cout << "Origin dist: " << sphere_grid.calcSignedDistance( sphere_grid.getVertexPoint(grid_ind)) << std::endl;
+
+    auto num_vert = sphere_grid.getNumVertices();
+    grid_ind[0] =  num_vert[0] - 1;
+    grid_ind[1] = num_vert[1] - 1;
+    grid_ind[2] = num_vert[2] - 1;
+
+    std::cout << "Corner Pt: " << sphere_grid.getVertexPoint(grid_ind) << std::endl;
+    std::cout << "Corner dist: " << sphere_grid.calcSignedDistance(sphere_grid.getVertexPoint(grid_ind)) << std::endl;
+
+    grid_ind[0] = num_vert[0] /2;
+    grid_ind[1] = num_vert[1] /2;
+    grid_ind[2] = num_vert[2] /2;
+
+    std::cout << "Middle Pt: " << sphere_grid.getVertexPoint(grid_ind) << std::endl;
+    std::cout << "Middle dist: " << sphere_grid.calcSignedDistance(sphere_grid.getVertexPoint(grid_ind)) << std::endl;
+
+
+
     
     for (int x = 0; x < num_test_pts; ++x) {
         for (int y = 0; y < num_test_pts; ++y) {

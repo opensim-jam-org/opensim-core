@@ -171,7 +171,7 @@ bool JointMechanicsTool::run() {
         log_critical("");
 
         //Set the max number of points a ligament or muscle path can contain
-        _max_path_points = 100;
+        _max_path_points = 500;
 
         //Make results directory
         int makeDir_out = IO::makeDir(get_results_directory());

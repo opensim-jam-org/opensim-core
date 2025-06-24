@@ -176,6 +176,15 @@ namespace OpenSim {
         return unitnormal;
     }
 
+    // Hessian is computed in cell coordinates and converted to
+      // local coordinates using
+      //
+      // d^2 f(x)      -1 T  d^2 f(c)   -1
+      // -------- =   A      --------  A
+      //   d x^2              d c^2
+      //
+      // where x = A c + b
+      //
 
     // With respect to cell coordinates,
       //
@@ -210,10 +219,10 @@ namespace OpenSim {
         SimTK::Mat33 A(0.0);
 
         A(0, 0) = _quadcell_width(0);
-        A(1, 1) = _quadcell_width(0);
-        A(2, 2) = _quadcell_width(0);
+        A(1, 1) = _quadcell_width(1);
+        A(2, 2) = _quadcell_width(2);
 
-        SimTK::Mat33 frame_hessian = A.invert().transpose() * hessian * A.invert().transpose();
+        SimTK::Mat33 frame_hessian = A.transpose() * hessian * A;
 
         return frame_hessian;
     }
@@ -336,23 +345,23 @@ namespace OpenSim {
         if (tetID == 0){
             return "TET0516";
         }
-        if (tetID == 1) {
+        else if (tetID == 1) {
             return "TET0456";
         }
-        if (tetID == 2) {
+        else if (tetID == 2) {
             return "TET0746";
         }
-        if (tetID == 3) {
+        else if (tetID == 3) {
             return "TET0126";
         }
-        if (tetID == 4) {
+        else if (tetID == 4) {
             return "TET0236";
         }
-        if (tetID == 5) {
+        else if (tetID == 5) {
             return "TET0376";
         }
-        if (tetID > 5) {
-            Exception("tetID must be less than 6.");
+        else {
+            OPENSIM_THROW(Exception,"tetID must be greater than or equal to 0 and less than 6.");
         }
     }
 
@@ -378,8 +387,8 @@ namespace OpenSim {
         */
         if (tetID == 0) {//TET0516 -  0156
             order[0] = 0; order[1] = 1; order[2] = 2;
-
-            d(0) = _grid_distance[quad_verts[0][0][0][0]](quad_verts[0][0][0][1])(quad_verts[0][0][0][2]);
+            //order[0] = 0; order[1] = 1; order[2] = 2;
+            /*d(0) = _grid_distance[quad_verts[0][0][0][0]](quad_verts[0][0][0][1])(quad_verts[0][0][0][2]);
             d(1) = _grid_distance[quad_verts[2][0][0][0]](quad_verts[2][0][0][1])(quad_verts[2][0][0][2]);
             d(2) = _grid_distance[quad_verts[2][2][0][0]](quad_verts[2][2][0][1])(quad_verts[2][2][0][2]);
             d(3) = _grid_distance[quad_verts[2][2][2][0]](quad_verts[2][2][2][1])(quad_verts[2][2][2][2]);
@@ -388,12 +397,23 @@ namespace OpenSim {
             d(6) = _grid_distance[quad_verts[2][2][1][0]](quad_verts[2][2][1][1])(quad_verts[2][2][1][2]);
             d(7) = _grid_distance[quad_verts[1][1][0][0]](quad_verts[1][1][0][1])(quad_verts[1][1][0][2]);
             d(8) = _grid_distance[quad_verts[2][1][1][0]](quad_verts[2][1][1][1])(quad_verts[2][1][1][2]);
-            d(9) = _grid_distance[quad_verts[1][1][1][0]](quad_verts[1][1][1][1])(quad_verts[1][1][1][2]);
+            d(9) = _grid_distance[quad_verts[1][1][1][0]](quad_verts[1][1][1][1])(quad_verts[1][1][1][2]);*/
+
+            d(0) = _grid_distance[quad_verts[0][0][0][0]](quad_verts[0][0][0][2])(quad_verts[0][0][0][1]);
+            d(1) = _grid_distance[quad_verts[2][0][0][0]](quad_verts[2][0][0][2])(quad_verts[2][0][0][1]);
+            d(2) = _grid_distance[quad_verts[2][2][0][0]](quad_verts[2][2][0][2])(quad_verts[2][2][0][1]);
+            d(3) = _grid_distance[quad_verts[2][2][2][0]](quad_verts[2][2][2][2])(quad_verts[2][2][2][1]);
+            d(4) = _grid_distance[quad_verts[1][0][0][0]](quad_verts[1][0][0][2])(quad_verts[1][0][0][1]);
+            d(5) = _grid_distance[quad_verts[2][1][0][0]](quad_verts[2][1][0][2])(quad_verts[2][1][0][1]);
+            d(6) = _grid_distance[quad_verts[2][2][1][0]](quad_verts[2][2][1][2])(quad_verts[2][2][1][1]);
+            d(7) = _grid_distance[quad_verts[1][1][0][0]](quad_verts[1][1][0][2])(quad_verts[1][1][0][1]);
+            d(8) = _grid_distance[quad_verts[2][1][1][0]](quad_verts[2][1][1][2])(quad_verts[2][1][1][1]);
+            d(9) = _grid_distance[quad_verts[1][1][1][0]](quad_verts[1][1][1][2])(quad_verts[1][1][1][1]);
         }
         else if (tetID == 1) {//TET0456
             order[0] = 1; order[1] = 0; order[2] = 2;
-
-            d(0) = _grid_distance[quad_verts[0][0][0][0]](quad_verts[0][0][0][1])(quad_verts[0][0][0][2]);
+            //order[0] = 0; order[1] = 1; order[2] = 2;
+            /*d(0) = _grid_distance[quad_verts[0][0][0][0]](quad_verts[0][0][0][1])(quad_verts[0][0][0][2]);
             d(1) = _grid_distance[quad_verts[0][2][0][0]](quad_verts[0][2][0][1])(quad_verts[0][2][0][2]);
             d(2) = _grid_distance[quad_verts[2][2][0][0]](quad_verts[2][2][0][1])(quad_verts[2][2][0][2]);
             d(3) = _grid_distance[quad_verts[2][2][2][0]](quad_verts[2][2][2][1])(quad_verts[2][2][2][2]);
@@ -402,12 +422,23 @@ namespace OpenSim {
             d(6) = _grid_distance[quad_verts[2][2][1][0]](quad_verts[2][2][1][1])(quad_verts[2][2][1][2]);
             d(7) = _grid_distance[quad_verts[1][1][0][0]](quad_verts[1][1][0][1])(quad_verts[1][1][0][2]);
             d(8) = _grid_distance[quad_verts[1][2][1][0]](quad_verts[1][2][1][1])(quad_verts[1][2][1][2]);
-            d(9) = _grid_distance[quad_verts[1][1][1][0]](quad_verts[1][1][1][1])(quad_verts[1][1][1][2]);            
+            d(9) = _grid_distance[quad_verts[1][1][1][0]](quad_verts[1][1][1][1])(quad_verts[1][1][1][2]); */           
+
+            d(0) = _grid_distance[quad_verts[0][0][0][0]](quad_verts[0][0][0][2])(quad_verts[0][0][0][1]);
+            d(1) = _grid_distance[quad_verts[0][2][0][0]](quad_verts[0][2][0][2])(quad_verts[0][2][0][1]);
+            d(2) = _grid_distance[quad_verts[2][2][0][0]](quad_verts[2][2][0][2])(quad_verts[2][2][0][1]);
+            d(3) = _grid_distance[quad_verts[2][2][2][0]](quad_verts[2][2][2][2])(quad_verts[2][2][2][1]);
+            d(4) = _grid_distance[quad_verts[0][1][0][0]](quad_verts[0][1][0][2])(quad_verts[0][1][0][1]);
+            d(5) = _grid_distance[quad_verts[1][2][0][0]](quad_verts[1][2][0][2])(quad_verts[1][2][0][1]);
+            d(6) = _grid_distance[quad_verts[2][2][1][0]](quad_verts[2][2][1][2])(quad_verts[2][2][1][1]);
+            d(7) = _grid_distance[quad_verts[1][1][0][0]](quad_verts[1][1][0][2])(quad_verts[1][1][0][1]);
+            d(8) = _grid_distance[quad_verts[1][2][1][0]](quad_verts[1][2][1][2])(quad_verts[1][2][1][1]);
+            d(9) = _grid_distance[quad_verts[1][1][1][0]](quad_verts[1][1][1][2])(quad_verts[1][1][1][1]);
         }
         else if (tetID == 2) {//TET0746 - 0476
             order[0] = 1; order[1] = 2; order[2] = 0;
-
-            d(0) = _grid_distance[quad_verts[0][0][0][0]](quad_verts[0][0][0][1])(quad_verts[0][0][0][2]);
+            //order[0] = 0; order[1] = 1; order[2] = 2;
+            /*d(0) = _grid_distance[quad_verts[0][0][0][0]](quad_verts[0][0][0][1])(quad_verts[0][0][0][2]);
             d(1) = _grid_distance[quad_verts[0][2][0][0]](quad_verts[0][2][0][1])(quad_verts[0][2][0][2]);
             d(2) = _grid_distance[quad_verts[0][2][2][0]](quad_verts[0][2][2][1])(quad_verts[0][2][2][2]);
             d(3) = _grid_distance[quad_verts[2][2][2][0]](quad_verts[2][2][2][1])(quad_verts[2][2][2][2]);
@@ -416,12 +447,23 @@ namespace OpenSim {
             d(6) = _grid_distance[quad_verts[1][2][2][0]](quad_verts[1][2][2][1])(quad_verts[1][2][2][2]);
             d(7) = _grid_distance[quad_verts[0][1][1][0]](quad_verts[0][1][1][1])(quad_verts[0][1][1][2]);
             d(8) = _grid_distance[quad_verts[1][2][1][0]](quad_verts[1][2][1][1])(quad_verts[1][2][1][2]);
-            d(9) = _grid_distance[quad_verts[1][1][1][0]](quad_verts[1][1][1][1])(quad_verts[1][1][1][2]);
+            d(9) = _grid_distance[quad_verts[1][1][1][0]](quad_verts[1][1][1][1])(quad_verts[1][1][1][2]);*/
+
+            d(0) = _grid_distance[quad_verts[0][0][0][0]](quad_verts[0][0][0][2])(quad_verts[0][0][0][1]);
+            d(1) = _grid_distance[quad_verts[0][2][0][0]](quad_verts[0][2][0][2])(quad_verts[0][2][0][1]);
+            d(2) = _grid_distance[quad_verts[0][2][2][0]](quad_verts[0][2][2][2])(quad_verts[0][2][2][1]);
+            d(3) = _grid_distance[quad_verts[2][2][2][0]](quad_verts[2][2][2][2])(quad_verts[2][2][2][1]);
+            d(4) = _grid_distance[quad_verts[0][1][0][0]](quad_verts[0][1][0][2])(quad_verts[0][1][0][1]);
+            d(5) = _grid_distance[quad_verts[0][2][1][0]](quad_verts[0][2][1][2])(quad_verts[0][2][1][1]);
+            d(6) = _grid_distance[quad_verts[1][2][2][0]](quad_verts[1][2][2][2])(quad_verts[1][2][2][1]);
+            d(7) = _grid_distance[quad_verts[0][1][1][0]](quad_verts[0][1][1][2])(quad_verts[0][1][1][1]);
+            d(8) = _grid_distance[quad_verts[1][2][1][0]](quad_verts[1][2][1][2])(quad_verts[1][2][1][1]);
+            d(9) = _grid_distance[quad_verts[1][1][1][0]](quad_verts[1][1][1][2])(quad_verts[1][1][1][1]);
         }
         else if (tetID == 3) {//TET0126
             order[0] = 0; order[1] = 2; order[2] = 1;
-
-            d(0) = _grid_distance[quad_verts[0][0][0][0]](quad_verts[0][0][0][1])(quad_verts[0][0][0][2]);
+            //order[0] = 0; order[1] = 1; order[2] = 2;
+            /*d(0) = _grid_distance[quad_verts[0][0][0][0]](quad_verts[0][0][0][1])(quad_verts[0][0][0][2]);
             d(1) = _grid_distance[quad_verts[2][0][0][0]](quad_verts[2][0][0][1])(quad_verts[2][0][0][2]);
             d(2) = _grid_distance[quad_verts[2][0][2][0]](quad_verts[2][0][2][1])(quad_verts[2][0][2][2]);
             d(3) = _grid_distance[quad_verts[2][2][2][0]](quad_verts[2][2][2][1])(quad_verts[2][2][2][2]);
@@ -430,11 +472,23 @@ namespace OpenSim {
             d(6) = _grid_distance[quad_verts[2][1][2][0]](quad_verts[2][1][2][1])(quad_verts[2][1][2][2]);
             d(7) = _grid_distance[quad_verts[1][0][1][0]](quad_verts[1][0][1][1])(quad_verts[1][0][1][2]);
             d(8) = _grid_distance[quad_verts[2][1][1][0]](quad_verts[2][1][1][1])(quad_verts[2][1][1][2]);
-            d(9) = _grid_distance[quad_verts[1][1][1][0]](quad_verts[1][1][1][1])(quad_verts[1][1][1][2]);
+            d(9) = _grid_distance[quad_verts[1][1][1][0]](quad_verts[1][1][1][1])(quad_verts[1][1][1][2]);*/
+
+            d(0) = _grid_distance[quad_verts[0][0][0][0]](quad_verts[0][0][0][2])(quad_verts[0][0][0][1]);
+            d(1) = _grid_distance[quad_verts[2][0][0][0]](quad_verts[2][0][0][2])(quad_verts[2][0][0][1]);
+            d(2) = _grid_distance[quad_verts[2][0][2][0]](quad_verts[2][0][2][2])(quad_verts[2][0][2][1]);
+            d(3) = _grid_distance[quad_verts[2][2][2][0]](quad_verts[2][2][2][2])(quad_verts[2][2][2][1]);
+            d(4) = _grid_distance[quad_verts[1][0][0][0]](quad_verts[1][0][0][2])(quad_verts[1][0][0][1]);
+            d(5) = _grid_distance[quad_verts[2][0][1][0]](quad_verts[2][0][1][2])(quad_verts[2][0][1][1]);
+            d(6) = _grid_distance[quad_verts[2][1][2][0]](quad_verts[2][1][2][2])(quad_verts[2][1][2][1]);
+            d(7) = _grid_distance[quad_verts[1][0][1][0]](quad_verts[1][0][1][2])(quad_verts[1][0][1][1]);
+            d(8) = _grid_distance[quad_verts[2][1][1][0]](quad_verts[2][1][1][2])(quad_verts[2][1][1][1]);
+            d(9) = _grid_distance[quad_verts[1][1][1][0]](quad_verts[1][1][1][2])(quad_verts[1][1][1][1]);
         }
         else if (tetID == 4) {//TET0236 - 0326
             order[0] = 2; order[1] = 0; order[2] = 1;
-
+            //order[0] = 0; order[1] = 1; order[2] = 2;
+            /*
             d(0) = _grid_distance[quad_verts[0][0][0][0]](quad_verts[0][0][0][1])(quad_verts[0][0][0][2]);
             d(1) = _grid_distance[quad_verts[0][0][2][0]](quad_verts[0][0][2][1])(quad_verts[0][0][2][2]);
             d(2) = _grid_distance[quad_verts[2][0][2][0]](quad_verts[2][0][2][1])(quad_verts[2][0][2][2]);
@@ -445,11 +499,22 @@ namespace OpenSim {
             d(7) = _grid_distance[quad_verts[1][0][1][0]](quad_verts[1][0][1][1])(quad_verts[1][0][1][2]);
             d(8) = _grid_distance[quad_verts[1][1][2][0]](quad_verts[1][1][2][1])(quad_verts[1][1][2][2]);
             d(9) = _grid_distance[quad_verts[1][1][1][0]](quad_verts[1][1][1][1])(quad_verts[1][1][1][2]);
+            */
+            d(0) = _grid_distance[quad_verts[0][0][0][0]](quad_verts[0][0][0][2])(quad_verts[0][0][0][1]);
+            d(1) = _grid_distance[quad_verts[0][0][2][0]](quad_verts[0][0][2][2])(quad_verts[0][0][2][1]);
+            d(2) = _grid_distance[quad_verts[2][0][2][0]](quad_verts[2][0][2][2])(quad_verts[2][0][2][1]);
+            d(3) = _grid_distance[quad_verts[2][2][2][0]](quad_verts[2][2][2][2])(quad_verts[2][2][2][1]);
+            d(4) = _grid_distance[quad_verts[0][0][1][0]](quad_verts[0][0][1][2])(quad_verts[0][0][1][1]);
+            d(5) = _grid_distance[quad_verts[1][0][2][0]](quad_verts[1][0][2][2])(quad_verts[1][0][2][1]);
+            d(6) = _grid_distance[quad_verts[2][1][2][0]](quad_verts[2][1][2][2])(quad_verts[2][1][2][1]);
+            d(7) = _grid_distance[quad_verts[1][0][1][0]](quad_verts[1][0][1][2])(quad_verts[1][0][1][1]);
+            d(8) = _grid_distance[quad_verts[1][1][2][0]](quad_verts[1][1][2][2])(quad_verts[1][1][2][1]);
+            d(9) = _grid_distance[quad_verts[1][1][1][0]](quad_verts[1][1][1][2])(quad_verts[1][1][1][1]);
         }
         else if (tetID == 5) {//TET0376
             order[0] = 2; order[1] = 1; order[2] = 0;
-
-            d(0) = _grid_distance[quad_verts[0][0][0][0]](quad_verts[0][0][0][1])(quad_verts[0][0][0][2]);
+            //order[0] = 0; order[1] = 1; order[2] = 2;
+            /*d(0) = _grid_distance[quad_verts[0][0][0][0]](quad_verts[0][0][0][1])(quad_verts[0][0][0][2]);
             d(1) = _grid_distance[quad_verts[0][0][2][0]](quad_verts[0][0][2][1])(quad_verts[0][0][2][2]);
             d(2) = _grid_distance[quad_verts[0][2][2][0]](quad_verts[0][2][2][1])(quad_verts[0][2][2][2]);
             d(3) = _grid_distance[quad_verts[2][2][2][0]](quad_verts[2][2][2][1])(quad_verts[2][2][2][2]);
@@ -459,6 +524,18 @@ namespace OpenSim {
             d(7) = _grid_distance[quad_verts[0][1][1][0]](quad_verts[0][1][1][1])(quad_verts[0][1][1][2]);
             d(8) = _grid_distance[quad_verts[1][1][2][0]](quad_verts[1][1][2][1])(quad_verts[1][1][2][2]);
             d(9) = _grid_distance[quad_verts[1][1][1][0]](quad_verts[1][1][1][1])(quad_verts[1][1][1][2]);
+            */
+
+            d(0) = _grid_distance[quad_verts[0][0][0][0]](quad_verts[0][0][0][2])(quad_verts[0][0][0][1]);
+            d(1) = _grid_distance[quad_verts[0][0][2][0]](quad_verts[0][0][2][2])(quad_verts[0][0][2][1]);
+            d(2) = _grid_distance[quad_verts[0][2][2][0]](quad_verts[0][2][2][2])(quad_verts[0][2][2][1]);
+            d(3) = _grid_distance[quad_verts[2][2][2][0]](quad_verts[2][2][2][2])(quad_verts[2][2][2][1]);
+            d(4) = _grid_distance[quad_verts[0][0][1][0]](quad_verts[0][0][1][2])(quad_verts[0][0][1][1]);
+            d(5) = _grid_distance[quad_verts[0][1][2][0]](quad_verts[0][1][2][2])(quad_verts[0][1][2][1]);
+            d(6) = _grid_distance[quad_verts[1][2][2][0]](quad_verts[1][2][2][2])(quad_verts[1][2][2][1]);
+            d(7) = _grid_distance[quad_verts[0][1][1][0]](quad_verts[0][1][1][2])(quad_verts[0][1][1][1]);
+            d(8) = _grid_distance[quad_verts[1][1][2][0]](quad_verts[1][1][2][2])(quad_verts[1][1][2][1]);
+            d(9) = _grid_distance[quad_verts[1][1][1][0]](quad_verts[1][1][1][2])(quad_verts[1][1][1][1]);
         }
 
         return d;
@@ -467,9 +544,9 @@ namespace OpenSim {
     SimTK::Vector MeshDistanceGrid::computeCoefficents(SimTK::Vector d, Array<int> order) const {
         SimTK::Vector a(10);
 
-        int xi = order[0];
-        int yi = order[1];
-        int zi = order[2];
+        int xi =  order[0];
+        int yi =  order[1];
+        int zi =  order[2];
 
         a(xi) = 2 * d(0) + 2 * d(1) - 4 * d(4);
         a(yi) = 2 * d(1) + 2 * d(2) - 4 * d(5);
@@ -503,4 +580,123 @@ namespace OpenSim {
 
     }
     
+    double MeshDistanceGrid::getVertexSignedDistance(Array<int> vert_ind) const {
+        return _grid_distance[vert_ind[0]][vert_ind[1]][vert_ind[2]];
+    }
+
+    SimTK::Vec3 MeshDistanceGrid::findNearestSurfacePoint(SimTK::Vec3 aPoint, double tolerance) const {
+        int max_iterations = 500;
+        SimTK::Vec3 step_point = aPoint;
+
+        int i = 0;
+        for (i = 0; i < max_iterations; ++i){
+            double distance = calcSignedDistance(step_point);
+            SimTK::UnitVec3 normal = calcNormal(step_point);
+            
+            if (distance < tolerance) { break; }
+
+            step_point = step_point + distance * normal;
+        }
+
+        if (i == max_iterations) {
+            OPENSIM_THROW(Exception, "max iterations exceeded");
+        }
+
+        return step_point;
+    }
+
+    /*
+    bool MeshDistanceGrid::intersectsRayGrid(SimTK::Vec3 origin, SimTK::UnitVec3 direction, double& distance) const {
+        
+
+        SimTK::Vec3 box_origin = _grid_origin;       // Set this to the minimum corner of the AABB
+        SimTK::Vec3 box_dimensions = _grid_dimensions;   // Set this to the dimensions of the box (widths along each axis)
+
+        SimTK::Vec3 invDir(1.0 / direction[0], 1.0 / direction[1], 1.0 / direction[2]);
+        SimTK::Vec3 box_max = box_origin + box_dimensions;
+
+        SimTK::Vec3 t1 = (box_origin - origin).elementwiseMultiply(invDir);
+        SimTK::Vec3 t2 = (box_max - origin).elementwiseMultiply(invDir);
+
+        SimTK::Vec3 tminVec, tmaxVec;
+        for (int i = 0; i < 3; ++i) {
+            tminVec[i] = std::min(t1[i], t2[i]);
+            tmaxVec[i] = std::max(t1[i], t2[i]);
+        }
+
+
+        double tmin = std::max({ tminVec[0], tminVec[1], tminVec[2], 0.0 });
+        double tmax = std::min({ tmaxVec[0], tmaxVec[1], tmaxVec[2], distance });
+
+        return tmin <= tmax;
+    
+    }*/
+
+    bool MeshDistanceGrid::intersectsRayGrid(SimTK::Vec3 origin, SimTK::UnitVec3 direction, double& distance) const {
+        SimTK::Vec3 box_origin = _grid_origin;       // Set this to the minimum corner of the AABB
+        SimTK::Vec3 box_dimensions = _grid_dimensions;   // Set this to the dimensions of the box (widths along each axis)
+
+        SimTK::Vec3 invDir(1.0 / direction[0], 1.0 / direction[1], 1.0 / direction[2]);
+        SimTK::Vec3 box_max = box_origin + box_dimensions;
+
+        SimTK::Vec3 t1 = (box_origin - origin).elementwiseMultiply(invDir);
+        SimTK::Vec3 t2 = (box_max - origin).elementwiseMultiply(invDir);
+
+        SimTK::Vec3 tminVec(std::min(t1[0], t2[0]),
+            std::min(t1[1], t2[1]),
+            std::min(t1[2], t2[2]));
+
+        SimTK::Vec3 tmaxVec(std::max(t1[0], t2[0]),
+            std::max(t1[1], t2[1]),
+            std::max(t1[2], t2[2]));
+
+        double tmin = std::max({ tminVec[0], tminVec[1], tminVec[2] });
+        double tmax = std::min({ tmaxVec[0], tmaxVec[1], tmaxVec[2] });
+
+        if (tmax < 0.0 || tmin > tmax || tmin > distance)
+            return false;
+
+        distance = std::max(tmin, 0.0);  // Clamp to zero if inside box
+        return true;
+    }
+
+    bool MeshDistanceGrid::intersectsRay(SimTK::Vec3 origin, SimTK::UnitVec3 direction, double& distance) const {
+
+        double tolerance = 1e-9;
+
+        if (intersectsRayGrid(origin, direction, distance)==false) {
+            return false;
+        }
+
+        int inside_sign = 1;
+        if (calcSignedDistance(origin) > 0) { inside_sign = -1; }
+
+
+        int max_iterations = 500;
+        int i = 0;
+
+
+
+
+        SimTK::Vec3 iter_point = origin;
+
+        for (i = 0; i < max_iterations; ++i) {
+            double step_distance = calcSignedDistance(iter_point);
+            step_distance = step_distance * inside_sign;
+            if (step_distance < tolerance) {
+                break;
+            }
+            iter_point = iter_point + step_distance * direction;
+        }
+
+
+        if (i == max_iterations) {
+            distance = -1;
+            return false;
+        }
+
+        distance = (origin - iter_point).norm();
+        return true;
+    }
+
 } // namespace OpenSim

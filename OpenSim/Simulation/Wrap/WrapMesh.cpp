@@ -35,12 +35,12 @@ namespace OpenSim {
         
         SimTK::PolygonalMesh mesh;
         std::string final_meshFilePath = findMeshFile(meshFilePath);
-        mesh.loadFile(final_meshFilePath);
+        //mesh.loadFile(final_meshFilePath);
 
-        _mesh_grid.set_grid_pad(SimTK::Vec3(0.2));
-        _mesh_grid.setMesh(mesh);
+        //_mesh_grid.set_grid_pad(SimTK::Vec3(0.2));
+        //_mesh_grid.setMesh(mesh);
 
-        _mesh_cached = true;
+        //_mesh_cached = true;
         loadMesh(meshFilePath);
     }
 
@@ -106,7 +106,7 @@ namespace OpenSim {
         constructProperty_max_iterations(20);
         constructProperty_damping(10.0);
         constructProperty_hessian_step(1e-8);
-        constructProperty_max_knot_displacement(1e-5);
+        constructProperty_max_knot_displacement(1e-3);
     }
 
     void WrapMesh::extendFinalizeFromProperties()
@@ -121,7 +121,7 @@ namespace OpenSim {
             getProperty_mesh_file().getName(),
             "mesh file must be defined.");
 
-        //loadMesh(get_mesh_file());     
+        loadMesh(get_mesh_file());     
     }
 
     std::string WrapMesh::getDimensionsString() const
@@ -132,66 +132,7 @@ namespace OpenSim {
         return dimensions.str();
     }
 
-    /*
-    SimTK::Mat33 WrapMesh::computeHessian(SimTK::Vec3 aPoint) const
-    {
-        SimTK::UnitVec3 normal;
-        bool inside;
-
-        
-        SimTK::Vec3 surf_pt = _triangleMesh.findNearestPoint(aPoint, inside, normal);
-        SimTK::Vec3 knot_normal = surf_pt - aPoint;
-        knot_normal = knot_normal.normalize();
-
-
-        SimTK::Vec3 dx_step(get_hessian_step(), 0, 0);
-        SimTK::Vec3 dy_step(0, get_hessian_step(), 0);
-        SimTK::Vec3 dz_step(0, 0, get_hessian_step());
-
-        SimTK::Vec3 dx_pos = aPoint + dx_step;
-        SimTK::Vec3 dy_pos = aPoint + dy_step;
-        SimTK::Vec3 dz_pos = aPoint + dz_step;
-        
-        //SimTK::UnitVec3 normal_dx;
-        //SimTK::UnitVec3 normal_dy;
-        //SimTK::UnitVec3 normal_dz;
-
-        //SimTK::Vec3 surf_pt_x = _triangleMesh.findNearestPoint(dx_pos, inside, normal_dx);
-        //SimTK::Vec3 surf_pt_y = _triangleMesh.findNearestPoint(dy_pos, inside, normal_dy);
-        //SimTK::Vec3 surf_pt_z = _triangleMesh.findNearestPoint(dz_pos, inside, normal_dz);
-
-        
-        
-        
-        SimTK::Vec3 surf_pt_x = _triangleMesh.findNearestPoint(dx_pos, inside, normal);
-        SimTK::Vec3 surf_pt_y = _triangleMesh.findNearestPoint(dy_pos, inside, normal);
-        SimTK::Vec3 surf_pt_z = _triangleMesh.findNearestPoint(dz_pos, inside, normal);
-
-
-        SimTK::Vec3 normal_dx = surf_pt_x - dx_pos;
-        normal_dx = normal_dx.normalize();
-
-        SimTK::Vec3 normal_dy = surf_pt_y - dy_pos;
-        normal_dy = normal_dy.normalize();
-
-        SimTK::Vec3 normal_dz = surf_pt_z - dz_pos;
-        normal_dz = normal_dz.normalize();
-        
-
-
-        SimTK::Vec3 dnormal_dx = (normal_dx - knot_normal) / get_hessian_step();
-        SimTK::Vec3 dnormal_dy = (normal_dy - knot_normal) / get_hessian_step();
-        SimTK::Vec3 dnormal_dz = (normal_dz - knot_normal) / get_hessian_step();
-
-        SimTK::Mat33 hessian_mat(0.0);
-        hessian_mat(0) = dnormal_dx;
-        hessian_mat(1) = dnormal_dy;
-        hessian_mat(2) = dnormal_dz;
-
-        return hessian_mat;
-    }
-    */
-
+    
     // Load mesh from file
     void WrapMesh::loadMesh(const std::string& meshFilePath) {
         if (!_mesh_cached){
@@ -202,7 +143,15 @@ namespace OpenSim {
             mesh.loadFile(final_meshFilePath);
             _triangleMesh = SimTK::ContactGeometry::TriangleMesh(mesh,true);
 
+            _mesh_grid.set_grid_pad(SimTK::Vec3(0.05));
+
+            _mesh_grid.set_resolution(0, 60);
+            _mesh_grid.set_resolution(1, 60);
+            _mesh_grid.set_resolution(2, 60);
+            
             _mesh_grid.setMesh(mesh);
+            
+            
 
             _mesh_cached = true;
         }
@@ -309,7 +258,20 @@ namespace OpenSim {
     int WrapMesh::wrapLine(const SimTK::State& s, SimTK::Vec3& aPoint1, SimTK::Vec3& aPoint2,
         const PathWrap& aPathWrap, WrapResult& aWrapResult, bool& aFlag) const {
 
-        
+        /*
+        Array<int> vert_ind(0, 3, 3);
+        for (int x = 0; x < 5; ++x) {
+            for (int y = 0; y < 5; ++y) {
+                for (int z = 0; z < 5; ++z) {
+                    vert_ind[0] = x;
+                    vert_ind[1] = y;
+                    vert_ind[2] = z;
+
+                    std::cout << _mesh_grid.getVertexSignedDistance(vert_ind) << std::endl;
+                }
+            }
+        }
+        */
     
 
         //noWrap,          // the path segment did not intersect the wrap object
@@ -372,9 +334,9 @@ namespace OpenSim {
 
         double distance;
         SimTK::UnitVec3 normal;
-        bool hit1 = _triangleMesh.intersectsRay(aPoint1, dir_vec, distance, normal);
-        
-        if (hit1==false) {
+        //bool hit1 = _triangleMesh.intersectsRay(aPoint1, dir_vec, distance, normal);
+        bool hit1 = _mesh_grid.intersectsRay(aPoint1, dir_vec, distance);
+        if (hit1 == false) {
             aFlag = false;
             return noWrap;
         }
@@ -385,7 +347,7 @@ namespace OpenSim {
         }
 
         // Check for inside
-        bool P1isInside = false;
+       /* bool P1isInside = false;
         _triangleMesh.findNearestPoint(aPoint1, P1isInside, normal);
         bool P2isInside = false;
         _triangleMesh.findNearestPoint(aPoint2, P2isInside, normal);
@@ -393,7 +355,15 @@ namespace OpenSim {
         if (P1isInside || P2isInside) {
             aFlag = true;
             return insideRadius;
-        }
+        }*/
+
+        if (_mesh_grid.calcSignedDistance(aPoint1) < 0) { 
+            aFlag = true; 
+            return insideRadius; }
+
+        if (_mesh_grid.calcSignedDistance(aPoint2) < 0) { 
+            aFlag = true; 
+            return insideRadius; }
 
 
 
@@ -503,6 +473,7 @@ namespace OpenSim {
 
                 
                 distance = _mesh_grid.calcSignedDistance(knotPositions[k]);
+                //std::cout << "knot dist: " << distance << std::endl;
                 if (distance <= 0) {
                     inside = true;
                 }
@@ -520,8 +491,8 @@ namespace OpenSim {
 
                      //Compute Hessian Matrix
                      SimTK::Mat33 hessian_mat = _mesh_grid.calcHessian(knotPositions[k]);
-
-                     K_cnt_mat = (contactStiffness + damping) * SimTK::outer(knot_normal, knot_normal);// +contactStiffness * distance * hessian_mat;
+                     //std::cout << hessian_mat << std::endl;
+                     K_cnt_mat = (contactStiffness + damping) * SimTK::outer(knot_normal, knot_normal) +contactStiffness * distance * hessian_mat;
                     //std::cout << distance << "\t" << knot_normal << std::endl;
                 }
                 else {
@@ -569,7 +540,7 @@ namespace OpenSim {
             }
 
             for (int k = 0; k < numKnots; ++k) {
-                //std::cout << k << '\t' << knotDisplacements[k] <<  std::endl;
+                //std::cout << k << '\t' << knotDisplacements[k] << " d-scale: " << displacement_scale << std::endl;
                 knotPositions[k] += knotDisplacements[k] * displacement_scale;
                 //std::cout << k << '\t' << knotDisplacements[k] << std::endl;
             }
@@ -577,8 +548,10 @@ namespace OpenSim {
 
             // Compute Length and Convergence
             currentLength = computePathLength(aPoint1, aPoint2, knotPositions);
-            //std::cout << "Length: " << currentLength << std::endl;
+            
             length_change = std::abs(currentLength - previousLength);
+            //std::cout << "Length: " << currentLength << "\t" << length_change << std::endl;
+
             if (length_change < tolerance) {
                 break;
             }
@@ -586,7 +559,7 @@ namespace OpenSim {
             previousLength = currentLength;
 
             if (count == maxIterations) {
-                std::cout << "Maximum number of iterations exceeded in WrapMesh: " << getName() << " " << length_change << std::endl;
+                std::cout << "Maximum number of iterations (" << count << ") exceeded in WrapMesh: " << getName() << " " << length_change << std::endl;
                 std::cout << "Max_d: " << max_displacement << " " << displacement_scale << std::endl;
             }
         }
@@ -599,7 +572,8 @@ namespace OpenSim {
             mandoWrap = false;
         }
         else {
-            //std::cout << "WrapConverged!" << std::endl;
+            std::cout << "WrapConverged! Iterations: " << count << std::endl;
+           // std::cout << "WrapConverged! Iterations: " << knotContact << std::endl;
         }
 
         bool noContact = true;
@@ -612,13 +586,19 @@ namespace OpenSim {
             }
             bool inside = false;
             SimTK::UnitVec3 dummy_normal;
-            _triangleMesh.findNearestPoint(knotPositions[k], knotContact[k], dummy_normal);
-            if (knotContact[k]) {
+            //_triangleMesh.findNearestPoint(knotPositions[k], knotContact[k], dummy_normal);
+
+            double dist = _mesh_grid.calcSignedDistance(knot);
+            if (dist <=0 ){
+                knotContact[k] = true;
+            //if (knotContact[k]) {
                 //aWrapResult.wrap_pts.append(knot);
                 noContact = false;
             }
         }
-        
+
+        //std::cout << "Post Cnt" << knotContact << std::endl;
+
         if (noContact){
             aFlag = false;
             return noWrap;
@@ -638,23 +618,26 @@ namespace OpenSim {
 
                 SimTK::UnitVec3 ray_dir((knotPositions(k) - back_knot).normalize());
                 double dist=0;
+                //dist = _mesh_grid.calcSignedDistance(knotPositions[k]);
+                //if (dist <= 0) {
                 //std::cout << ray_dir << "\t " << k << "\t " << back_knot << "\t " << knotPositions(k) << std::endl;
-                if (_triangleMesh.intersectsRay(back_knot, ray_dir, dist, normal)) {
+                //if (_triangleMesh.intersectsRay(back_knot, ray_dir, dist, normal)) {
                     //aWrapResult.r1 = knotPositions(k) + ray_dir*dist;
+                if(_mesh_grid.intersectsRay(back_knot,ray_dir,dist)){
 
-                    SimTK::Vec3 r1 = knotPositions(k-1) + ray_dir * dist;
+                    SimTK::Vec3 r1 = back_knot + ray_dir * dist;
                     aWrapResult.r1 = r1;
                     r1_set = true;
 
-                    bool inside;
-                    SimTK::Vec3 pt_r1 = _triangleMesh.findNearestPoint(r1, inside, normal);
+                    //bool inside;
+                   // SimTK::Vec3 pt_r1 = _mesh_grid.findNearestSurfacePoint(r1);
                     //std::cout << "r1: " << r1 - pt_r1 << std::endl;
                 }
                 else
                 {
                     bool inside = false;
                     SimTK::UnitVec3 normal1;
-                    SimTK::Vec3 test = _triangleMesh.findNearestPoint(knotPositions[k], inside, normal1);
+                   //SimTK::Vec3 test = _mesh_grid.findNearestSurfacePoint(knotPositions[k]);
                     std::cout << "AHHHHHHHH1   " << inside << " " << knotContact[k] << std::endl;
                 }
                 // bool inside;
@@ -689,20 +672,23 @@ namespace OpenSim {
                 SimTK::UnitVec3 ray_dir((forward_knot - knotPositions(k)).normalize());
                 double dist = 0;
                 //std::cout << ray_dir << "\t " << k << "\t " << knotPositions(k) << "\t " << forward_knot <<std::endl;
-                if (_triangleMesh.intersectsRay(knotPositions[k], ray_dir, dist, normal)) {
+                //dist = _mesh_grid.calcSignedDistance(knotPositions[k]);
+                //if (dist <= 0){
+                //if (_triangleMesh.intersectsRay(knotPositions[k], ray_dir, dist, normal)) {
+                if (_mesh_grid.intersectsRay(knotPositions[k], ray_dir, dist)) {
                     SimTK::Vec3 r2 = knotPositions(k) + ray_dir * dist;
                     aWrapResult.r2 = r2;
                     r2_isSet = true;
 
-                    bool inside;
-                    SimTK::Vec3 pt_r2 = _triangleMesh.findNearestPoint(r2, inside, normal);
+                    //bool inside;
+                    //SimTK::Vec3 pt_r2 = _mesh_grid.findNearestSurfacePoint(r2);
                     //std::cout << "r2: " <<r2 - pt_r2 << std::endl;
                 }
                 else
                 {
                     bool inside = false;
                     SimTK::UnitVec3 normal1;
-                    SimTK::Vec3 test = _triangleMesh.findNearestPoint(knotPositions[k], inside, normal1);
+                    //SimTK::Vec3 test = _triangleMesh.findNearestPoint(knotPositions[k], inside, normal1);
                     std::cout << "AHHHHHHHH2   " <<  inside << " " << knotContact[k] << std::endl;
                 }
                 break;
@@ -838,6 +824,32 @@ namespace OpenSim {
                 .setColor(color).setOpacity(defaultAppearance.get_opacity())
                 .setRepresentation(defaultAppearance.get_representation())
                 .setBodyId(getFrame().getMobilizedBodyIndex()));
+
+
+            Array<int> num_verty = _mesh_grid.getNumVertices();
+            Array<int> vert_ind(0, 3, 3);
+            for (int x = 0; x < num_verty[0]; ++x) {
+                for (int y = 0; y < num_verty[1]; ++y) {
+                    for (int z = 0; z < num_verty[2]; ++z) {
+                        vert_ind[0] = x;
+                        vert_ind[1] = y;
+                        vert_ind[2] = z;           
+
+                        SimTK::Vec3 vert_point = _mesh_grid.getVertexPoint(vert_ind);
+                        //double vert_dist = _mesh_grid.getVertexSignedDistance(vert_ind);
+                        double vert_dist = _mesh_grid.calcSignedDistance(vert_point);
+                        if (vert_dist < 0) {
+                            SimTK::DecorativeSphere dec_sphere(0.001);
+                            SimTK::Transform T = SimTK::Transform(vert_point) * X_BP;
+                            dec_sphere.setTransform(T);
+                            dec_sphere.setBodyId(getFrame().getMobilizedBodyIndex());
+                            appendToThis.push_back(dec_sphere);
+                        }
+                    }
+                }
+            }
+            
+            
                 
         }
 

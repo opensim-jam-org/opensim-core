@@ -35,14 +35,23 @@ namespace OpenSim {
         SimTK::UnitVec3 calcNormal(SimTK::Vec3 aPoint) const;
         SimTK::Mat33 calcHessian(SimTK::Vec3 aPoint) const;
         
+        SimTK::Vec3 findNearestSurfacePoint(SimTK::Vec3 aPoint, double tolerance = 1e-9) const;
+        bool intersectsRay(SimTK::Vec3 origin, SimTK::UnitVec3 direction, double& distance) const;
+        bool intersectsRayGrid(SimTK::Vec3 origin, SimTK::UnitVec3 direction, double& distance) const;
+             
         int findTetID(SimTK::Vec3 aPoint) const;
         std::string getTetName(int tetID) const;
 
         SimTK::Vec3 getVertexPoint(Array<int> vert_ind) const;
+        double getVertexSignedDistance(Array<int> vert_ind) const;
         Array<int> getQuadGridCell(SimTK::Vec3 aPoint) const;
 
         Array<int> getNumVertices() const { return _num_vertices; }
         Array<int> getNumQuadCells() const { return _num_quadcells; }
+
+        SimTK::Vec3 getGridOrigin() const { return _grid_origin; }
+        SimTK::Vec3 getGridDimensions() const { return _grid_dimensions; }
+        SimTK::Vec3 getGridWidth() const { return _grid_width; }
 
     private:
         void constructProperties();
